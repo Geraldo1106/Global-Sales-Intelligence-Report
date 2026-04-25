@@ -2,8 +2,6 @@
 
 > Professional B2B SaaS sales analytics dashboard with interactive charts, KPI metrics, and actionable business insights.
 
-![Global Sales Intelligence Dashboard](./screenshots/dashboard-hero.png)
-
 ## 📊 Overview
 
 A comprehensive, data-driven sales dashboard built with **Chart.js** and responsive design patterns. Features real-time KPI visualization, regional performance analysis, pipeline funnel tracking, and quota attainment distribution for enterprise B2B SaaS organizations.
@@ -122,15 +120,7 @@ The dashboard adapts seamlessly across devices:
 
 ---
 
-## 🎨 Screenshots
-
-![Dashboard Header & KPIs](./screenshots/header-kpis.png)
-![Revenue Trend & Product Mix](./screenshots/revenue-product-mix.png)
-![Quota Attainment & Insights](./screenshots/quota-insights.png)
-
----
-
-## 📊 Key Metrics Explained
+## 🎨 Key Metrics Explained
 
 ### Win Rate
 Percentage of closed-won opportunities out of total closed deals. Target: >35% annually.
@@ -151,7 +141,7 @@ Current conversion rate: 3.9% (551 of 14,280 prospects)
 ## 🔄 Updates & Maintenance
 
 To update the dashboard:
-1. Edit data arrays in the `<script>` section
+1. Edit data arrays in the `<script>` section of `index.html`
 2. Adjust chart configurations as needed
 3. Commit changes to main branch
 4. Dashboard updates automatically on page refresh
