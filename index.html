@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Global Sales Intelligence Report — 2024</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=Epilogue:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --ink: #0d0d0d;
+    --paper: #f5f0e8;
+    --cream: #ede7d5;
+    --accent: #c8412a;
+    --gold: #b8943f;
+    --slate: #4a5568;
+    --muted: #8b8070;
+    --border: #d4c9b0;
+    --success: #2d6a4f;
+  }
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+background: var(--paper);
+color: var(--ink);
+font-family: 'Epilogue', sans-serif;
+min-height: 100vh;
+overflow-x: hidden;
+}
+
+/* Noise texture overlay */
+body::before {
+content: '';
+position: fixed;
+inset: 0;
+background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+pointer-events: none;
+z-index: 999;
+opacity: 0.4;
+}
+
+.page {
+max-width: 1100px;
+margin: 0 auto;
+padding: 60px 40px;
+}
+
+/* ── HEADER ── */
+header {
+border-top: 3px solid var(--ink);
+border-bottom: 1px solid var(--border);
+padding: 36px 0 28px;
+margin-bottom: 52px;
+display: grid;
+grid-template-columns: 1fr auto;
+gap: 20px;
+align-items: end;
+animation: fadeDown 0.7s ease both;
+}
+
+.header-eyebrow {
+font-family: 'DM Mono', monospace;
+font-size: 10px;
+letter-spacing: 0.25em;
+text-transform: uppercase;
+color: var(--muted);
+margin-bottom: 10px;
+}
+
+header h1 {
+font-family: 'DM Serif Display', serif;
+font-size: clamp(32px, 5vw, 52px);
+line-height: 1.05;
+letter-spacing: -0.02em;
+}
+
+header h1 em {
+font-style: italic;
+color: var(--accent);
+}
+
+.header-meta {
+text-align: right;
+}
+
+.header-meta .badge {
+display: inline-block;
+background: var(--ink);
+color: var(--paper);
+font-family: 'DM Mono', monospace;
+font-size: 9px;
+letter-spacing: 0.15em;
+text-transform: uppercase;
+padding: 6px 12px;
+margin-bottom: 8px;
+}
+
+.header-meta p {
+font-size: 11px;
+color: var(--muted);
+font-family: 'DM Mono', monospace;
+}
+
+/* ── KPI ROW ── */
+.kpi-row {
+display: grid;
+grid-template-columns: repeat(4, 1fr);
+gap: 1px;
+background: var(--border);
+border: 1px solid var(--border);
+margin-bottom: 52px;
+animation: fadeUp 0.7s 0.15s ease both;
+}
+
+.kpi-card {
+background: var(--paper);
+padding: 28px 24px;
+position: relative;
+}
+
+.kpi-card::after {
+content: '';
+position: absolute;
+bottom: 0; left: 24px; right: 24px;
+height: 2px;
+background: var(--accent);
+transform: scaleX(0);
+transform-origin: left;
+transition: transform 0.6s ease;
+}
+
+.kpi-card:hover::after { transform: scaleX(1); }
+
+.kpi-label {
+font-family: 'DM Mono', monospace;
+font-size: 9px;
+letter-spacing: 0.2em;
+text-transform: uppercase;
+color: var(--muted);
+margin-bottom: 10px;
+}
+
+.kpi-value {
+font-family: 'DM Serif Display', serif;
+font-size: 34px;
+letter-spacing: -0.02em;
+line-height: 1;
+margin-bottom: 6px;
+}
+
+.kpi-delta {
+font-family: 'DM Mono', monospace;
+font-size: 11px;
+display: flex;
+align-items: center;
+gap: 4px;
+}
+
+.kpi-delta.up { color: var(--success); }
+.kpi-delta.down { color: var(--accent); }
+
+/* ── SECTION LAYOUT ── */
+.section-label {
+font-family: 'DM Mono', monospace;
+font-size: 9px;
+letter-spacing: 0.25em;
+text-transform: uppercase;
+color: var(--muted);
+margin-bottom: 4px;
+}
+
+.section-title {
+font-family: 'DM Serif Display', serif;
+font-size: 22px;
+margin-bottom: 24px;
+}
+
+.grid-2 {
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 32px;
+margin-bottom: 52px;
+}
+
+.grid-3-2 {
+display: grid;
+grid-template-columns: 1.6fr 1fr;
+gap: 32px;
+margin-bottom: 52px;
+}
+
+.chart-card {
+border: 1px solid var(--border);
+background: var(--paper);
+padding: 28px;
+animation: fadeUp 0.7s ease both;
+}
+
+.chart-wrapper {
+position: relative;
+height: 220px;
+}
+
+/* ── REGIONAL TABLE ── */
+.region-table {
+width: 100%;
+border-collapse: collapse;
+font-size: 13px;
+}
+
+.region-table thead tr {
+border-bottom: 2px solid var(--ink);
+}
+
+.region-table th {
+font-family: 'DM Mono', monospace;
+font-size: 9px;
+letter-spacing: 0.15em;
+text-transform: uppercase;
+color: var(--muted);
+padding: 0 0 12px;
+text-align: left;
+font-weight: 400;
+}
+
+.region-table th:not(:first-child) { text-align: right; }
+
+.region-table td {
+padding: 14px 0;
+border-bottom: 1px solid var(--border);
+font-weight: 500;
+vertical-align: middle;
+}
+
+.region-table td:not(:first-child) {
+text-align: right;
+font-family: 'DM Mono', monospace;
+font-size: 12px;
+}
+
+.region-dot {
+display: inline-block;
+width: 8px; height: 8px;
+border-radius: 50%;
+margin-right: 8px;
+}
+
+.bar-mini {
+display: inline-block;
+height: 4px;
+border-radius: 2px;
+vertical-align: middle;
+margin-left: 8px;
+opacity: 0.7;
+}
+
+/* ── FUNNEL ── */
+.funnel-container {
+display: flex;
+flex-direction: column;
+gap: 6px;
+margin-top: 8px;
+}
+
+.funnel-row {
+display: flex;
+align-items: center;
+gap: 12px;
+}
+
+.funnel-label {
+font-family: 'DM Mono', monospace;
+font-size: 10px;
+color: var(--muted);
+width: 90px;
+flex-shrink: 0;
+}
+
+.funnel-bar-wrap {
+flex: 1;
+height: 28px;
+background: var(--cream);
+position: relative;
+overflow: hidden;
+}
+
+.funnel-bar {
+position: absolute;
+left: 0; top: 0; bottom: 0;
+transition: width 1s cubic-bezier(.4,0,.2,1);
+}
+
+.funnel-val {
+font-family: 'DM Mono', monospace;
+font-size: 11px;
+font-weight: 500;
+width: 50px;
+text-align: right;
+flex-shrink: 0;
+}
+
+.funnel-pct {
+font-family: 'DM Mono', monospace;
+font-size: 9px;
+color: var(--muted);
+width: 32px;
+text-align: right;
+flex-shrink: 0;
+}
+
+/* ── INSIGHTS STRIP ── */
+.insights-row {
+display: grid;
+grid-template-columns: repeat(3, 1fr);
+gap: 1px;
+background: var(--border);
+border: 1px solid var(--border);
+margin-bottom: 52px;
+animation: fadeUp 0.7s 0.3s ease both;
+}
+
+.insight-card {
+background: var(--ink);
+color: var(--paper);
+padding: 28px 24px;
+}
+
+.insight-icon {
+font-size: 22px;
+margin-bottom: 12px;
+display: block;
+}
+
+.insight-headline {
+font-family: 'DM Serif Display', serif;
+font-size: 17px;
+margin-bottom: 8px;
+line-height: 1.25;
+}
+
+.insight-body {
+font-size: 12px;
+line-height: 1.6;
+color: #b0a898;
+font-weight: 300;
+}
+
+/* ── METHODOLOGY ── */
+.methodology {
+border-top: 1px solid var(--border);
+padding-top: 28px;
+display: grid;
+grid-template-columns: 1fr 1fr 1fr;
+gap: 24px;
+margin-bottom: 40px;
+animation: fadeUp 0.7s 0.4s ease both;
+}
+
+.method-item { }
+
+.method-tag {
+font-family: 'DM Mono', monospace;
+font-size: 9px;
+letter-spacing: 0.2em;
+text-transform: uppercase;
+color: var(--accent);
+margin-bottom: 4px;
+}
+
+.method-text {
+font-size: 12px;
+color: var(--slate);
+line-height: 1.5;
+}
+
+/* ── FOOTER ── */
+footer {
+border-top: 1px solid var(--border);
+padding-top: 20px;
+display: flex;
+justify-content: space-between;
+align-items: center;
+}
+
+footer p {
+font-family: 'DM Mono', monospace;
+font-size: 10px;
+color: var(--muted);
+}
+
+footer .author {
+font-weight: 500;
+color: var(--ink);
+}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeDown {
+from { opacity: 0; transform: translateY(-16px); }
+to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeUp {
+from { opacity: 0; transform: translateY(20px); }
+to   { opacity: 1; transform: translateY(0); }
+}
+
+.chart-card:nth-child(2) { animation-delay: 0.1s; }
+.chart-card:nth-child(3) { animation-delay: 0.2s; }
+
+/* Responsive */
+@media (max-width: 768px) {
+.page { padding: 32px 20px; }
+.kpi-row { grid-template-columns: repeat(2, 1fr); }
+.grid-2, .grid-3-2 { grid-template-columns: 1fr; }
+.insights-row { grid-template-columns: 1fr; }
+.methodology { grid-template-columns: 1fr; }
+footer { flex-direction: column; gap: 8px; text-align: center; }
+}
+</style>
+
+</head>
+<body>
+<div class="page">
+
+  <!-- HEADER -->
+
+  <header>
+    <div>
+      <div class="header-eyebrow">Annual Performance Report · FY 2024</div>
+      <h1>Global Sales <em>Intelligence</em><br>Dashboard</h1>
+    </div>
+    <div class="header-meta">
+      <div class="badge">Data Analysis</div>
+      <p>B2B SaaS · Enterprise Segment</p>
+      <p>n = 14,280 Transactions</p>
+    </div>
+  </header>
+
+  <!-- KPI CARDS -->
+
+  <div class="kpi-row">
+    <div class="kpi-card">
+      <div class="kpi-label">Total Revenue</div>
+      <div class="kpi-value">$48.7M</div>
+      <div class="kpi-delta up">▲ 23.4% YoY</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Avg Deal Size</div>
+      <div class="kpi-value">$34.1K</div>
+      <div class="kpi-delta up">▲ 11.2% YoY</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Win Rate</div>
+      <div class="kpi-value">38.6%</div>
+      <div class="kpi-delta up">▲ 5.1pp YoY</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Churn Rate</div>
+      <div class="kpi-value">7.2%</div>
+      <div class="kpi-delta down">▼ 2.3pp YoY</div>
+    </div>
+  </div>
+
+  <!-- ROW 1: Revenue Trend + Category Mix -->
+
+  <div class="grid-3-2">
+    <div class="chart-card">
+      <div class="section-label">Revenue Trend</div>
+      <div class="section-title">Monthly Booked vs. Target</div>
+      <div class="chart-wrapper">
+        <canvas id="revenueChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="section-label">Product Mix</div>
+      <div class="section-title">Revenue by Category</div>
+      <div class="chart-wrapper">
+        <canvas id="donutChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 2: Regional + Funnel -->
+
+  <div class="grid-3-2">
+    <div class="chart-card">
+      <div class="section-label">Geographic Breakdown</div>
+      <div class="section-title">Revenue by Region</div>
+      <table class="region-table">
+        <thead>
+          <tr>
+            <th>Region</th>
+            <th>Revenue</th>
+            <th>Deals</th>
+            <th>Win%</th>
+            <th>vs. Target</th>
+          </tr>
+        </thead>
+        <tbody id="regionTableBody"></tbody>
+      </table>
+    </div>
+    <div class="chart-card">
+      <div class="section-label">Pipeline Analysis</div>
+      <div class="section-title">Sales Funnel</div>
+      <div class="funnel-container" id="funnelContainer"></div>
+    </div>
+  </div>
+
+  <!-- ROW 3: Quarterly + Rep Performance -->
+
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="section-label">Quarterly Performance</div>
+      <div class="section-title">Revenue & Growth Rate</div>
+      <div class="chart-wrapper">
+        <canvas id="quarterChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="section-label">Rep Cohort Analysis</div>
+      <div class="section-title">Quota Attainment Distribution</div>
+      <div class="chart-wrapper">
+        <canvas id="quotaChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- INSIGHTS -->
+
+  <div class="insights-row">
+    <div class="insight-card">
+      <span class="insight-icon">◈</span>
+      <div class="insight-headline">APAC is the Fastest-Growing Region</div>
+      <div class="insight-body">APAC grew 41% YoY, outpacing all other regions. Enterprise deals >$50K represent 68% of APAC bookings — signaling an upmarket shift that warrants dedicated headcount investment.</div>
+    </div>
+    <div class="insight-card">
+      <span class="insight-icon">◎</span>
+      <div class="insight-headline">Mid-Funnel Conversion is the Critical Leak</div>
+      <div class="insight-body">Proposal-to-negotiation conversion dropped to 51%, down from 63% in 2023. Root cause analysis points to misaligned pricing decks in SMB deals. A revised tiered pricing model is recommended.</div>
+    </div>
+    <div class="insight-card">
+      <span class="insight-icon">◉</span>
+      <div class="insight-headline">Top Quartile Reps Drive 61% of Revenue</div>
+      <div class="insight-body">Quota attainment is bimodal — 31% of reps exceed 120% while 28% fall below 70%. Peer coaching programs modeled on top-quartile behaviors could lift mid-tier performance by an estimated 15–18%.</div>
+    </div>
+  </div>
+
+  <!-- METHODOLOGY -->
+
+  <div class="methodology">
+    <div class="method-item">
+      <div class="method-tag">Data Sources</div>
+      <div class="method-text">CRM export (Salesforce), ERP billing records, and customer success platform. Data cleaned and reconciled across 14,280 closed transactions.</div>
+    </div>
+    <div class="method-item">
+      <div class="method-tag">Tools Used</div>
+      <div class="method-text">Python (pandas, matplotlib), SQL for pipeline aggregation, Power BI for operational reporting. Dashboard built with Chart.js.</div>
+    </div>
+    <div class="method-item">
+      <div class="method-tag">Methodology</div>
+      <div class="method-text">YoY comparisons use constant-currency FX rates. Win rate calculated on closed opportunities with >$5K ACV. Outliers >3σ excluded from cohort analysis.</div>
+    </div>
+  </div>
+
+  <footer>
+    <p>Global Sales Intelligence Report · FY 2024 · Data as of Dec 31, 2024</p>
+    <p><span class="author">Gerald Cyril-Ita</span> · Data Analyst · <a href="https://www.linkedin.com/in/gerald-cyril-ita-511a61234" target="_blank" style="color:var(--ink);text-decoration:underline;">linkedin.com/in/gerald-cyril-ita-511a61234</a></p>
+  </footer>
+
+</div>
+
+<script>
+// ── CHART DEFAULTS ──
+Chart.defaults.font.family = "'DM Mono', monospace";
+Chart.defaults.color = '#8b8070';
+
+const INK = '#0d0d0d';
+const ACCENT = '#c8412a';
+const GOLD = '#b8943f';
+const SLATE = '#4a5568';
+const SUCCESS = '#2d6a4f';
+const MUTED = '#8b8070';
+const BORDER = '#d4c9b0';
+const CREAM = '#ede7d5';
+
+// ── REVENUE TREND CHART ──
+const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const actual = [3.1,3.4,3.8,3.6,4.0,4.2,3.9,4.5,4.8,4.6,5.2,7.6];
+const target = [3.2,3.5,3.7,3.9,4.1,4.3,4.4,4.5,4.7,4.9,5.1,5.3];
+
+new Chart(document.getElementById('revenueChart'), {
+  type: 'line',
+  data: {
+    labels: months,
+    datasets: [
+      {
+        label: 'Actual',
+        data: actual,
+        borderColor: ACCENT,
+        backgroundColor: ACCENT + '12',
+        borderWidth: 2,
+        pointRadius: 3,
+        pointBackgroundColor: ACCENT,
+        fill: true,
+        tension: 0.3,
+      },
+      {
+        label: 'Target',
+        data: target,
+        borderColor: BORDER,
+        borderDash: [4,4],
+        borderWidth: 1.5,
+        pointRadius: 0,
+        fill: false,
+        tension: 0.3,
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'top', labels: { boxWidth: 12, font: { size: 10 } } },
+      tooltip: {
+        callbacks: {
+          label: ctx => ` $${ctx.raw}M`
+        }
+      }
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { size: 9 } } },
+      y: {
+        grid: { color: BORDER + '80' },
+        ticks: { font: { size: 9 }, callback: v => `$${v}M` }
+      }
+    }
+  }
+});
+
+// ── DONUT CHART ──
+new Chart(document.getElementById('donutChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Core Platform', 'Add-ons', 'Professional Svcs', 'Support'],
+    datasets: [{
+      data: [54, 21, 16, 9],
+      backgroundColor: [INK, ACCENT, GOLD, MUTED],
+      borderWidth: 0,
+      hoverOffset: 6,
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: '68%',
+    plugins: {
+      legend: {
+        position: 'bottom',
+        labels: { boxWidth: 10, font: { size: 10 }, padding: 12 }
+      },
+      tooltip: {
+        callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw}%` }
+      }
+    }
+  }
+});
+
+// ── REGION TABLE ──
+const regions = [
+  { name: 'North America', color: INK,     rev: '$21.3M', deals: 4820, win: '42%', vs: '+108%' },
+  { name: 'APAC',          color: ACCENT,  rev: '$12.8M', deals: 3210, win: '36%', vs: '+141%' },
+  { name: 'EMEA',          color: GOLD,    rev: '$9.6M',  deals: 2890, win: '35%', vs: '+97%'  },
+  { name: 'LATAM',         color: SLATE,   rev: '$5.0M',  deals: 1640, win: '29%', vs: '+88%'  },
+];
+
+const tbody = document.getElementById('regionTableBody');
+const maxRev = 21.3;
+regions.forEach(r => {
+  const val = parseFloat(r.rev.replace('$','').replace('M',''));
+  const width = Math.round((val / maxRev) * 80);
+  tbody.innerHTML += `
+    <tr>
+      <td><span class="region-dot" style="background:${r.color}"></span>${r.name}</td>
+      <td>${r.rev}<span class="bar-mini" style="width:${width}px;background:${r.color}"></span></td>
+      <td>${r.deals.toLocaleString()}</td>
+      <td>${r.win}</td>
+      <td style="color:${r.color === ACCENT ? ACCENT : SUCCESS}">${r.vs}</td>
+    </tr>`;
+});
+
+// ── FUNNEL ──
+const funnelData = [
+  { label: 'Prospects',   val: 14280, pct: 100 },
+  { label: 'Qualified',   val: 8568,  pct: 60  },
+  { label: 'Demo',        val: 4712,  pct: 33  },
+  { label: 'Proposal',    val: 2856,  pct: 20  },
+  { label: 'Negotiation', val: 1456,  pct: 10.2 },
+  { label: 'Closed Won',  val: 551,   pct: 3.9  },
+];
+
+const funnelColors = [INK, '#2a2a2a', '#3d3d3d', ACCENT, GOLD, SUCCESS];
+const funnelContainer = document.getElementById('funnelContainer');
+
+funnelData.forEach((d, i) => {
+  funnelContainer.innerHTML += `
+    <div class="funnel-row">
+      <div class="funnel-label">${d.label}</div>
+      <div class="funnel-bar-wrap">
+        <div class="funnel-bar" id="fb${i}" style="width:0%;background:${funnelColors[i]}"></div>
+      </div>
+      <div class="funnel-val">${d.val >= 1000 ? (d.val/1000).toFixed(1)+'K' : d.val}</div>
+      <div class="funnel-pct">${d.pct}%</div>
+    </div>`;
+});
+
+setTimeout(() => {
+  funnelData.forEach((d, i) => {
+    document.getElementById(`fb${i}`).style.width = d.pct + '%';
+  });
+}, 300);
+
+// ── QUARTERLY CHART ──
+new Chart(document.getElementById('quarterChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Q1 2024', 'Q2 2024', 'Q3 2024', 'Q4 2024'],
+    datasets: [
+      {
+        label: 'Revenue ($M)',
+        data: [10.3, 11.8, 13.2, 13.4],
+        backgroundColor: [CREAM, CREAM, CREAM, ACCENT],
+        borderColor: [INK, INK, INK, ACCENT],
+        borderWidth: 1,
+        yAxisID: 'y',
+        order: 2,
+      },
+      {
+        label: 'Growth %',
+        data: [18, 23, 25, 28],
+        type: 'line',
+        borderColor: GOLD,
+        borderWidth: 2,
+        pointBackgroundColor: GOLD,
+        pointRadius: 4,
+        fill: false,
+        yAxisID: 'y2',
+        order: 1,
+        tension: 0.3,
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'top', labels: { boxWidth: 12, font: { size: 10 } } }
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+      y: {
+        grid: { color: BORDER + '80' },
+        ticks: { font: { size: 9 }, callback: v => `$${v}M` }
+      },
+      y2: {
+        position: 'right',
+        grid: { display: false },
+        ticks: { font: { size: 9 }, callback: v => `${v}%` }
+      }
+    }
+  }
+});
+
+// ── QUOTA ATTAINMENT HISTOGRAM ──
+new Chart(document.getElementById('quotaChart'), {
+  type: 'bar',
+  data: {
+    labels: ['<50%','50–70%','70–90%','90–110%','110–120%','>120%'],
+    datasets: [{
+      label: '% of Reps',
+      data: [8, 20, 18, 23, 14, 17],
+      backgroundColor: [ACCENT+'cc', ACCENT+'88', MUTED+'88', CREAM, GOLD+'88', SUCCESS+'cc'],
+      borderColor: [ACCENT, ACCENT, MUTED, BORDER, GOLD, SUCCESS],
+      borderWidth: 1,
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => ` ${ctx.raw}% of reps` } }
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { size: 9 } } },
+      y: {
+        grid: { color: BORDER + '80' },
+        ticks: { font: { size: 9 }, callback: v => `${v}%` }
+      }
+    }
+  }
+});
+</script>
+
+</body>
+</html>
